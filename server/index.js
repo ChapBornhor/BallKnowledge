@@ -13,9 +13,6 @@ app.use(bodyParser.json());
 app.use(cors());
 app.use(express.json());
 
-// ----------------------------------
-// API-Sports (NBA API)
-// ----------------------------------
 const API_KEY = process.env.API_SPORTS_KEY;
 const BASE_URL = "https://v2.nba.api-sports.io";
 
@@ -23,24 +20,15 @@ if (!API_KEY) {
   console.warn("⚠️ Missing API_SPORTS_KEY in .env");
 }
 
-// ----------------------------------
-// Supabase Client
-// ----------------------------------
 const supabase = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_KEY
 );
 
-// ----------------------------------
-// Health Check
-// ----------------------------------
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-// ----------------------------------
-// GET Games by Date
-// ----------------------------------
 app.get("/api/games/date/:date", async (req, res) => {
   const { date } = req.params;
 
@@ -69,9 +57,6 @@ app.get("/api/games/date/:date", async (req, res) => {
   }
 });
 
-// ----------------------------------
-// GET Player Statistics
-// ----------------------------------
 app.get("/api/statistics/player/:playerId", async (req, res) => {
   const { playerId } = req.params;
 
@@ -100,9 +85,6 @@ app.get("/api/statistics/player/:playerId", async (req, res) => {
   }
 });
 
-// ----------------------------------
-// SAVE Recent Player to Supabase
-// ----------------------------------
 app.post("/api/recent", async (req, res) => {
   const { playerId, playerName } = req.body;
 
@@ -122,9 +104,6 @@ app.post("/api/recent", async (req, res) => {
   res.json({ message: "Saved", data });
 });
 
-// ----------------------------------
-// GET Recent Players From Supabase
-// ----------------------------------
 app.get("/api/recent", async (_req, res) => {
   const { data, error } = await supabase
     .from("recent_players")
@@ -155,7 +134,6 @@ app.get("/api/standings/:league/:season", async (req, res) => {
 
     const data = await response.json();
 
-    // API-Sports returns { response: [] }
     return res.json(data.response || []);
   } catch (err) {
     console.error("Standings error:", err);
@@ -163,9 +141,6 @@ app.get("/api/standings/:league/:season", async (req, res) => {
   }
 });
 
-// ----------------------------------
-// Start Server
-// ----------------------------------
 app.listen(port, () => {
   console.log(`🚀 Server running at http://localhost:${port}`);
 });

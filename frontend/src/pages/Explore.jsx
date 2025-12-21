@@ -15,7 +15,6 @@ const Explore = () => {
   const [standings, setStandings] = useState([]);
   const [standingsLoading, setStandingsLoading] = useState(false);
 
-  // Fetch games
   const fetchGames = async () => {
     if (!date) return;
     setGamesLoading(true);
@@ -29,7 +28,6 @@ const Explore = () => {
     setGamesLoading(false);
   };
 
-  // Fetch player
   const fetchPlayer = async () => {
     if (!playerId) return;
     setPlayerLoading(true);
@@ -43,7 +41,6 @@ const Explore = () => {
     setPlayerLoading(false);
   };
 
-  // Fetch standings
   const fetchStandings = async () => {
     setStandingsLoading(true);
     try {

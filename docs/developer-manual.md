@@ -62,7 +62,7 @@ PORT=3001
 Create a `.env` file inside the `frontend` directory with the following value:
 
 ```ini
-REACT_APP_API_URL=https://your-backend-url.onrender.com
+VITE_API_URL=http://localhost:3001
 ```
 
 ## Running the Application
@@ -80,7 +80,7 @@ http://localhost:3001
 ### Start the Frontend Server
 ```bash
 cd frontend
-npm start
+npm run dev
 ```
 The frontend server will run on:
 http://localhost:3000
@@ -92,62 +92,42 @@ The frontend fetches data from the backend’s API to display NBA statistics and
 
 The backend exposes several REST API endpoints that allow the frontend to retrieve NBA data, player statistics, and team information.
 
-**GET** `/api/games?date=YYYY-MM-DD`
+### Games
+
+**GET** `/api/games/date/:date`
 
 Returns all NBA games for a specified date, including team matchups, scores, and game status.
 
-### Player Leaderboards
+### Player Information
 
-**GET** `/api/leaderboards/players`
+**GET** `/api/statistics/player/:playerId`
 
-Returns the top 5 NBA players based on:
-- Points per game (PPG)
-- Rebounds per game (RPG)
-- Assists per game (APG)
+Returns player profile information.
 
 ### Standings
 
-**GET** `/api/leaderboards/standings`
+**GET** `/api/standings/:league/:season`
 
 Returns current NBA standings grouped by conference.
-
-### Player Information
-
-**GET** `/api/player/:id`
-
-Returns player profile information and season averages.
-
-**GET** `/api/player/:id/gamelog`
-
-Returns the player’s most recent game logs.
-
-### Player Comparison
-
-**POST** `/api/compare`
-
-Compares two players based on statistical performance.
-
-### Team Information
-
-**GET** `/api/team/:id`  
-Returns team details including logo, conference, record, and ranking.
-
-**GET** `/api/team/:id/games`  
-Returns the team’s last five games and next scheduled game.
-
-**GET** `/api/team/:id/roster`  
-Returns the full team roster, including player positions and jersey numbers.
+Standings is currently not available for free version of api account.
 
 ## Known Bugs and Limitations
 
-- Player search may return duplicate results.
-- Charts may load slowly on lower-end devices.
-- Cached Supabase data requires manual refreshing.
+- Some API endpoints may return empty data depending on API-Sports plan limitations
+- Player lookup requires the user to know the numeric Player ID
+- Supabase rows may require manual refresh depending on your caching rules
+- No mobile layout support yet
 
 ## Roadmap
 
-Planned future improvements for BallKnowledge include:
+- Fix front end
+- Planned future improvements for BallKnowledge include:
+- Add fantasy stats insights
+- Add player search by name instead of ID
+- Add full team endpoints (roster, schedule, record)
+- Add player comparison charts
+- Add mobile optimization
+- Add user accounts + custom watchlists
 
-- Adding fantasy basketball insights and recommendations
-- Improving mobile responsiveness and optimization
-- Implementing user accounts and player watchlists
+## Notes
+- Front End Reads Data Through FetchAPI

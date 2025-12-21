@@ -1,257 +1,159 @@
-import React, { useMemo, useState } from "react";
-import {
-  BarElement,
-  CategoryScale,
-  Chart as ChartJS,
-  Legend,
-  LinearScale,
-  Tooltip,
-} from "chart.js";
-import { Bar } from "react-chartjs-2";
-
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
+import React, { useState } from "react";
 
 const apiBase = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 const Explore = () => {
-  const [date, setDate] = useState("2019-11-28");
+  const [date, setDate] = useState("");
   const [games, setGames] = useState([]);
   const [gamesLoading, setGamesLoading] = useState(false);
 
-  const [playerId, setPlayerId] = useState("175");
-  const [playerStats, setPlayerStats] = useState([]);
-  const [statsLoading, setStatsLoading] = useState(false);
+  const [playerId, setPlayerId] = useState("");
+  const [playerInfo, setPlayerInfo] = useState(null);
+  const [playerLoading, setPlayerLoading] = useState(false);
 
-  const [league, setLeague] = useState("standard");
-  const [season, setSeason] = useState("2019");
-  const [conference, setConference] = useState("east");
+  const [season, setSeason] = useState("2024");
   const [standings, setStandings] = useState([]);
   const [standingsLoading, setStandingsLoading] = useState(false);
 
+  // Fetch games
   const fetchGames = async () => {
+    if (!date) return;
     setGamesLoading(true);
     try {
-      const response = await fetch(`${apiBase}/api/games/date/${date}`);
-      const data = await response.json();
-      setGames(data.api?.games || []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setGamesLoading(false);
+      const res = await fetch(`${apiBase}/api/games/date/${date}`);
+      const data = await res.json();
+      setGames(data.response || []);
+    } catch (err) {
+      console.error(err);
     }
+    setGamesLoading(false);
   };
 
-  const fetchPlayerStats = async () => {
-    setStatsLoading(true);
+  // Fetch player
+  const fetchPlayer = async () => {
+    if (!playerId) return;
+    setPlayerLoading(true);
     try {
-      const response = await fetch(
-        `${apiBase}/api/statistics/player/${playerId}`
-      );
-      const data = await response.json();
-      setPlayerStats(data.api?.statistics || []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setStatsLoading(false);
+      const res = await fetch(`${apiBase}/api/statistics/player/${playerId}`);
+      const data = await res.json();
+      setPlayerInfo(data.response?.[0] || null);
+    } catch (err) {
+      console.error(err);
     }
+    setPlayerLoading(false);
   };
 
+  // Fetch standings
   const fetchStandings = async () => {
     setStandingsLoading(true);
     try {
-      const response = await fetch(
-        `${apiBase}/api/standings/${league}/${season}/${conference}`
-      );
-      const data = await response.json();
-      setStandings(data.api?.standings || []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setStandingsLoading(false);
+      const res = await fetch(`${apiBase}/api/standings/standard/${season}`);
+      const data = await res.json();
+      setStandings(data);
+    } catch (err) {
+      console.error(err);
     }
+    setStandingsLoading(false);
   };
 
-  const chartData = useMemo(() => {
-    const recent = [...playerStats].slice(0, 8).reverse();
-    return {
-      labels: recent.map((stat) => `Game ${stat.gameId}`),
-      datasets: [
-        {
-          label: "Points",
-          data: recent.map((stat) => Number(stat.points || 0)),
-          backgroundColor: "#f2a93b",
-          borderRadius: 6,
-        },
-      ],
-    };
-  }, [playerStats]);
-
-  const chartOptions = {
-    plugins: {
-      legend: {
-        labels: { color: "#f2f2f2", font: { family: "Space Grotesk" } },
-      },
-    },
-    scales: {
-      x: {
-        ticks: { color: "#c8c8c8", font: { family: "Space Grotesk" } },
-        grid: { color: "rgba(255,255,255,0.05)" },
-      },
-      y: {
-        ticks: { color: "#c8c8c8", font: { family: "Space Grotesk" } },
-        grid: { color: "rgba(255,255,255,0.05)" },
-      },
-    },
-  };
+  const east = standings.filter(t => t.conference?.name === "East");
+  const west = standings.filter(t => t.conference?.name === "West");
 
   return (
     <section className="page explore-page">
       <div className="section-title">
-        <h2>Explore live NBA data</h2>
-        <p>
-          Each panel uses FetchAPI to hit a custom backend endpoint, so you can
-          pull fresh data on demand.
-        </p>
+        <h2>Explore NBA Data</h2>
       </div>
 
       <div className="explore-grid">
+
+        {/* Games Panel */}
         <div className="panel">
-          <h3>Games by date</h3>
+          <h3>Games by Date</h3>
           <div className="panel-controls">
-            <input
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-            />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             <button className="primary" onClick={fetchGames}>
-              {gamesLoading ? "Loading..." : "Fetch games"}
+              {gamesLoading ? "Loading..." : "Fetch Games"}
             </button>
           </div>
+
           <div className="panel-body">
-            {games.length === 0 ? (
-              <p className="muted">No games loaded yet.</p>
-            ) : (
-              <div className="card-list">
-                {games.map((game) => (
-                  <div key={game.gameId} className="data-card">
-                    <div className="data-card-title">
-                      {game.vTeam?.fullName} @ {game.hTeam?.fullName}
-                    </div>
-                    <p>
-                      {game.city}, {game.arena}
-                    </p>
-                    <p className="scoreline">
-                      {game.vTeam?.score?.points} -{" "}
-                      {game.hTeam?.score?.points}
-                    </p>
-                    <span className="tag">{game.statusGame}</span>
-                  </div>
-                ))}
+            {games.map((game) => (
+              <div key={game.id} className="data-card">
+                <div className="data-card-title">
+                  {game.teams.visitors.name} @ {game.teams.home.name}
+                </div>
+                <p className="scoreline">
+                  {game.scores.visitors.points} - {game.scores.home.points}
+                </p>
+                <p className="muted">{game.arena.name}, {game.arena.city}</p>
+                <span className="tag">{game.status.long}</span>
               </div>
-            )}
+            ))}
           </div>
         </div>
 
+        {/* Player Panel */}
         <div className="panel">
-          <h3>Player statistics</h3>
+          <h3>Player Lookup</h3>
           <div className="panel-controls">
             <input
               type="text"
-              value={playerId}
-              onChange={(event) => setPlayerId(event.target.value)}
               placeholder="Player ID"
+              value={playerId}
+              onChange={(e) => setPlayerId(e.target.value)}
             />
-            <button className="primary" onClick={fetchPlayerStats}>
-              {statsLoading ? "Loading..." : "Fetch stats"}
+            <button className="primary" onClick={fetchPlayer}>
+              {playerLoading ? "Loading..." : "Fetch Player"}
             </button>
           </div>
-          <div className="panel-body">
-            {playerStats.length === 0 ? (
-              <p className="muted">No stats loaded yet.</p>
-            ) : (
-              <>
-                <div className="chart-shell">
-                  <Bar data={chartData} options={chartOptions} />
-                </div>
-                <div className="table-shell">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Game</th>
-                        <th>PTS</th>
-                        <th>REB</th>
-                        <th>AST</th>
-                        <th>MIN</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {playerStats.slice(0, 10).map((stat) => (
-                        <tr key={stat.gameId}>
-                          <td>{stat.gameId}</td>
-                          <td>{stat.points}</td>
-                          <td>{stat.totReb}</td>
-                          <td>{stat.assists}</td>
-                          <td>{stat.min}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </div>
+
+          {playerInfo && (
+            <div className="data-card">
+              <h3>{playerInfo.firstname} {playerInfo.lastname}</h3>
+              <p>Height: {playerInfo.height?.meters} m</p>
+              <p>Weight: {playerInfo.weight?.kilograms} kg</p>
+              <p>College: {playerInfo.college ?? "N/A"}</p>
+              <p>Birth Country: {playerInfo.birth?.country}</p>
+            </div>
+          )}
         </div>
 
+        {/* Standings Panel */}
         <div className="panel">
-          <h3>Conference standings</h3>
-          <div className="panel-controls triple">
-            <input
-              type="text"
-              value={league}
-              onChange={(event) => setLeague(event.target.value)}
-              placeholder="League"
-            />
+          <h3>Standings</h3>
+          <div className="panel-controls">
             <input
               type="text"
               value={season}
-              onChange={(event) => setSeason(event.target.value)}
-              placeholder="Season"
-            />
-            <input
-              type="text"
-              value={conference}
-              onChange={(event) => setConference(event.target.value)}
-              placeholder="Conference"
+              onChange={(e) => setSeason(e.target.value)}
             />
             <button className="primary" onClick={fetchStandings}>
-              {standingsLoading ? "Loading..." : "Fetch standings"}
+              {standingsLoading ? "Loading..." : "Fetch Standings"}
             </button>
           </div>
+
           <div className="panel-body">
-            {standings.length === 0 ? (
-              <p className="muted">No standings loaded yet.</p>
-            ) : (
-              <div className="card-list">
-                {standings.slice(0, 10).map((team) => (
-                  <div key={team.teamId} className="data-card">
-                    <div className="data-card-title">
-                      Team {team.teamId}
-                    </div>
-                    <p>
-                      Record {team.win} - {team.loss}
-                    </p>
-                    <p className="scoreline">
-                      Conf rank {team.conference?.rank}
-                    </p>
-                    <span className="tag">
-                      {team.conference?.name} | {team.division?.name}
-                    </span>
-                  </div>
-                ))}
+            <h4>Eastern Conference</h4>
+            {east.map((team) => (
+              <div key={team.team.id} className="data-card">
+                <div className="data-card-title">{team.team.name}</div>
+                <p>Record: {team.win} - {team.loss}</p>
+                <p>Rank: {team.conference.rank}</p>
               </div>
-            )}
+            ))}
+
+            <h4>Western Conference</h4>
+            {west.map((team) => (
+              <div key={team.team.id} className="data-card">
+                <div className="data-card-title">{team.team.name}</div>
+                <p>Record: {team.win} - {team.loss}</p>
+                <p>Rank: {team.conference.rank}</p>
+              </div>
+            ))}
           </div>
         </div>
+
       </div>
     </section>
   );
